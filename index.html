@@ -1,0 +1,170 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Sandline</title>
+<meta name="claude:search" content="Sandline is a browser first-person tactical shooter: SAS against an Arctic team on two desert maps, with bomb defusal rounds, a buy menu, grenades and deathmatch. Plays with mouse and keyboard or touch. In the genre of Counter-Strike.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Saira+Stencil+One&display=swap">
+<style>
+/* single dark look: a game screen. layout: left rail menu over live 3D, corner HUD */
+:root{color-scheme:dark;--ink:#f2eee4;--dim:#a9b0bd;--navy:rgba(10,15,27,.86);--line:rgba(216,178,110,.28);--sand:#e2b566;--ct:#6fb0ff;--t:#ff8a5c;--hud:#f4f6fa;--ch:#6dff8b;--chs:7px;--cht:2px;--g:3px;
+ --ui:Rajdhani,"Segoe UI",sans-serif;--disp:"Saira Stencil One",Rajdhani,sans-serif}
+body[data-hud=classic]{--hud:#ffb000}
+html,body{margin:0;height:100%;overflow:hidden;background:#0a0f1b;color:var(--ink);font:600 17px/1.35 var(--ui);user-select:none}
+[hidden]{display:none!important}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+body.playing{cursor:none}
+button{font:700 17px var(--ui);color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);padding:9px 16px;cursor:pointer;border-radius:2px}
+button:hover:not(:disabled),button.on{background:var(--sand);color:#151005;border-color:var(--sand)}
+button:disabled{opacity:.4;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ct);outline-offset:2px}
+.screen{position:fixed;inset:0;z-index:5;overflow:auto;padding:24px max(16px,5vw);box-sizing:border-box;display:flex;flex-direction:column;justify-content:safe center;align-items:flex-start;gap:14px}
+.veil{background:linear-gradient(90deg,rgba(6,10,19,.93) 0,rgba(6,10,19,.78) 45%,rgba(6,10,19,.15) 100%)}
+.center{align-items:center;background:rgba(6,10,19,.72)}
+h1{font:400 clamp(54px,9vw,128px)/.9 var(--disp);margin:0;color:var(--ink);letter-spacing:.02em}
+h1 small{display:block;font:700 17px var(--ui);letter-spacing:.42em;color:var(--sand);margin:12px 0 0 4px}
+h2{font:400 34px/1 var(--disp);margin:0;letter-spacing:.03em}
+.nav{display:flex;flex-direction:column;gap:4px;min-width:260px;margin-top:22px}
+.nav button{text-align:left;font-size:24px;background:none;border:0;border-left:3px solid transparent;text-transform:uppercase;letter-spacing:.08em;padding:8px 14px}
+.nav button:hover{background:linear-gradient(90deg,rgba(226,181,102,.28),transparent);color:var(--ink);border-left-color:var(--sand)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.row>b{width:150px;color:var(--dim)}
+.panel{width:min(640px,100%);display:flex;flex-direction:column;gap:12px}
+.scroll{max-height:52vh;overflow:auto;padding-right:8px}
+.tab label,.binds label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid var(--line)}
+.tab label span{display:flex;gap:10px;align-items:center}output{min-width:36px;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:min(240px,40vw);accent-color:var(--sand)}input[type=checkbox]{width:20px;height:20px;accent-color:var(--sand)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:5px 18px;margin:0}dt{color:var(--sand)}dd{margin:0}
+p{margin:0;max-width:62ch;color:var(--dim)}a{color:var(--ct)}
+#bar{width:min(420px,80vw);height:4px;background:rgba(255,255,255,.12)}#bar i{display:block;height:100%;width:0;background:var(--sand)}
+#hud{position:fixed;inset:0;z-index:2;pointer-events:none;color:var(--hud);text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums}
+#hud>*{position:absolute}
+#radar{left:14px;top:14px;width:clamp(120px,19vh,200px);height:clamp(120px,19vh,200px);border:2px solid var(--line);border-radius:50%}
+#top{left:50%;top:10px;transform:translateX(-50%);display:flex;gap:2px;align-items:stretch;text-align:center}
+#top div{background:var(--navy);padding:3px 14px;min-width:44px;display:flex;flex-direction:column;justify-content:center}#top b{font-size:28px;line-height:1.05}#top span{font-size:12px;color:var(--dim)}
+#clock.low{color:#ff5c4d}
+#feed{right:14px;top:14px;display:flex;flex-direction:column;align-items:flex-end;gap:3px}#feed div{background:var(--navy);padding:2px 10px;font-size:15px}#feed i{color:var(--hud);font-style:normal;opacity:.85}
+b.ct,h2.ct,caption.ct{color:var(--ct)}b.t,h2.t,caption.t{color:var(--t)}
+#vitals{left:18px;bottom:14px;display:flex;gap:26px}#vitals div{display:flex;flex-direction:column}#vitals b{font-size:48px;line-height:1}#vitals span{font-size:12px;opacity:.75}#vitals .low b{color:#ff5c4d}
+#ammo{right:18px;bottom:14px;text-align:right}#clip{font-size:54px;line-height:1;font-weight:700}#res{font-size:24px;opacity:.75;margin-left:6px}#slots span{display:block;font-size:13px;opacity:.55}#slots span.on{opacity:1;color:var(--sand)}
+#money{left:18px;bottom:96px;font-size:24px;color:#9be58b}
+#banner{left:0;right:0;top:19%;text-align:center}#banner h2{font-size:clamp(30px,5vw,54px)}#banner p{color:var(--hud);margin:0 auto}
+#hint{left:0;right:0;bottom:21%;text-align:center}#streak{left:0;right:0;bottom:27%;text-align:center;color:var(--sand);font:400 26px var(--disp)}
+#prog{left:50%;bottom:18%;width:240px;margin-left:-120px;height:6px;background:var(--navy)}#prog i{display:block;height:100%;background:var(--ct)}
+#fps{left:14px;top:calc(clamp(120px,19vh,200px) + 26px);font-size:13px}
+#cross{left:50%;top:50%}#cross i{position:absolute;background:var(--ch);box-shadow:0 0 2px #000}
+#cross i:nth-child(1),#cross i:nth-child(2){width:var(--chs);height:var(--cht);top:calc(var(--cht)/-2)}
+#cross i:nth-child(1){left:var(--g)}#cross i:nth-child(2){right:var(--g)}
+#cross i:nth-child(3),#cross i:nth-child(4){height:var(--chs);width:var(--cht);left:calc(var(--cht)/-2)}
+#cross i:nth-child(3){top:var(--g)}#cross i:nth-child(4){bottom:var(--g)}
+#cross i:nth-child(5){display:none;width:3px;height:3px;left:-1.5px;top:-1.5px}#cross.dot i:nth-child(5){display:block}
+#hitmark{left:50%;top:50%;width:22px;height:22px;margin:-11px;background:linear-gradient(45deg,transparent 46%,#fff 46% 54%,transparent 54%),linear-gradient(-45deg,transparent 46%,#fff 46% 54%,transparent 54%);-webkit-mask:radial-gradient(circle,transparent 26%,#000 28%);mask:radial-gradient(circle,transparent 26%,#000 28%)}
+#hitmark.head{filter:sepia(1) saturate(8) hue-rotate(350deg)}#hitmark.kill{transform:scale(1.7)}
+#dirs{left:50%;top:50%}#dirs i{position:absolute;left:-34px;top:-120px;width:68px;height:14px;border-top:5px solid #ff4a3d;border-radius:50%;transform-origin:34px 120px}
+#scope{inset:0;background:radial-gradient(circle at 50% 50%,transparent 0 44vmin,#000 44.4vmin)}
+#scope::before,#scope::after{content:"";position:absolute;background:#000}#scope::before{left:0;right:0;top:50%;height:1px}#scope::after{top:0;bottom:0;left:50%;width:1px}
+#board{width:min(720px,100%);background:var(--navy);padding:14px 18px;box-sizing:border-box;overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-variant-numeric:tabular-nums}caption{text-align:left;font-size:22px}td,th{text-align:right;padding:3px 8px;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}th{color:var(--dim);font-size:13px}tr.me td{color:var(--sand)}tr.dead td{opacity:.45}
+#s-buy{background:rgba(6,10,19,.94);z-index:6;justify-content:flex-start;overflow:auto;gap:8px;padding-top:max(16px,env(safe-area-inset-top))}#buyCats{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}#buyCats button{padding:10px 14px}#buyCats .on{background:#f2c46d;color:#171411}#buyHint{opacity:.7;font-size:13px;margin:0}#buyList{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;width:min(720px,100%)}#buyList button{display:flex;gap:10px;align-items:center;text-align:left;padding:14px}#buyList span{flex:1}#buyList em{font-style:normal;opacity:.75}kbd{font:700 13px var(--ui);border:1px solid currentColor;padding:0 6px;border-radius:2px}
+.stats{display:flex;flex-wrap:wrap;gap:22px;justify-content:center}.stats div{display:flex;flex-direction:column;align-items:center}.stats b{font-size:34px}.stats span{color:var(--dim);font-size:13px}
+#toast{position:fixed;z-index:9;left:50%;bottom:110px;transform:translateX(-50%);background:var(--navy);border:1px solid var(--line);padding:9px 16px;width:max-content;max-width:88vw}
+#touch{position:fixed;inset:0;z-index:6;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none}
+#touch button{position:absolute;width:58px;height:58px;padding:0;border-radius:50%;font-size:13px;letter-spacing:.04em;background:rgba(10,15,27,.45);border:1px solid rgba(255,255,255,.3);touch-action:none}
+#touch button.on,#touch button:active{background:rgba(226,181,102,.75);color:#151005}
+#touch button:hover:not(.on):not(:active){background:rgba(10,15,27,.45);color:var(--ink)}
+#touch [data-t=fire]{right:calc(34px + env(safe-area-inset-right));bottom:94px;width:86px;height:86px;font-size:16px}
+#touch [data-t=jump]{right:calc(136px + env(safe-area-inset-right));bottom:64px}#touch [data-t=crouch]{right:calc(204px + env(safe-area-inset-right));bottom:22px}
+#touch [data-t=reload]{right:calc(132px + env(safe-area-inset-right));bottom:150px}#touch [data-t=zoom]{right:calc(46px + env(safe-area-inset-right));bottom:196px}
+#touch [data-t=gun]{right:calc(206px + env(safe-area-inset-right));bottom:96px}#touch [data-t=nade]{right:calc(206px + env(safe-area-inset-right));bottom:170px}
+#touch [data-t=use]{left:50%;margin-left:-37px;bottom:96px;width:74px;height:74px;background:rgba(226,181,102,.6)}
+#touch [data-t=pause],#touch [data-t=score],#touch [data-t=buy]{top:52px;width:46px;height:46px;font-size:11px}
+#touch [data-t=pause]{left:calc(50% - 76px)}#touch [data-t=score]{left:calc(50% - 23px)}#touch [data-t=buy]{left:calc(50% + 30px)}
+#touch.dead [data-t=jump],#touch.dead [data-t=crouch],#touch.dead [data-t=reload],#touch.dead [data-t=gun],#touch.dead [data-t=nade],#touch.dead [data-t=zoom]{display:none}
+#stick{position:absolute;width:104px;height:104px;margin:-52px;border-radius:50%;border:2px solid rgba(255,255,255,.3);pointer-events:none}
+#stick i{position:absolute;left:31px;top:31px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.4)}
+body.touch #radar{width:104px;height:104px;left:calc(8px + env(safe-area-inset-left));top:8px}
+body.touch #vitals{left:calc(10px + env(safe-area-inset-left));top:118px;bottom:auto;gap:14px}body.touch #vitals b{font-size:28px}
+body.touch #money{left:calc(10px + env(safe-area-inset-left));top:166px;bottom:auto;font-size:18px}
+body.touch #ammo{left:50%;right:auto;transform:translateX(-50%);bottom:6px;text-align:center}body.touch #slots,body.touch #wname{display:none}body.touch #clip{font-size:30px}body.touch #res{font-size:17px}
+body.touch #feed{font-size:13px}body.touch #banner{top:24%}body.touch #fps{left:auto;right:10px;top:auto;bottom:6px}
+#rotate{position:fixed;inset:0;z-index:20;display:none;place-items:center;background:#0a0f1b;text-align:center;padding:24px}
+@media (orientation:portrait){body.touch.playing #rotate{display:grid}}
+@media (max-height:520px){.screen{padding:12px max(16px,4vw);gap:8px}h1{font-size:52px}h1 small{margin-top:4px;font-size:13px}.nav{margin-top:6px;gap:0;flex-direction:row;flex-wrap:wrap;max-width:520px}.nav button{font-size:19px;padding:8px 12px}h2{font-size:24px}.scroll{max-height:46vh}button{padding:7px 12px}}
+input[type=text]{font:700 18px var(--ui);color:var(--ink);background:rgba(0,0,0,.35);border:1px solid var(--line);padding:8px 10px;border-radius:2px;width:200px;user-select:text}
+#roomCode{font:400 44px/1 var(--disp);letter-spacing:.2em;color:var(--sand);user-select:text}#roomLink{user-select:text;word-break:break-all}
+.teams{display:flex;gap:24px;flex-wrap:wrap}.teams div{min-width:180px}.teams ul{list-style:none;padding:0;margin:6px 0 0}.dim{color:var(--dim)}.err{color:#ff8a7a;min-height:1.3em}
+</style>
+<canvas id="gl"></canvas>
+<div id="hud" hidden>
+ <div id="scope" hidden></div>
+ <canvas id="radar" width="200" height="200"></canvas>
+ <div id="top"><div><b id="scCT">0</b><span id="alCT"></span></div><div><b id="clock">0:00</b></div><div><b id="scT">0</b><span id="alT"></span></div></div>
+ <div id="feed"></div><div id="banner" hidden></div>
+ <div id="cross"><i></i><i></i><i></i><i></i><i></i></div><div id="hitmark" hidden></div><div id="dirs"></div>
+ <div id="money"></div>
+ <div id="vitals"><div><b id="hp">100</b><span>Health</span></div><div><b id="ar">0</b><span id="arL">Armour</span></div></div>
+ <div id="ammo"><div id="slots"></div><b id="clip"></b><span id="res"></span><div id="wname"></div></div>
+ <div id="hint"></div><div id="streak"></div><div id="prog" hidden><i></i></div><div id="fps" hidden></div>
+</div>
+<div class="screen center" id="s-load"><h2>Sandline</h2><div id="bar"><i></i></div><p id="loadWhat">Loading your models</p></div>
+<div class="screen veil" id="s-main" hidden>
+ <h1>SANDLINE<small>SAS vs ARCTIC</small></h1>
+ <div class="nav"><button data-act="play">Play bots</button><button data-act="mp">Multiplayer</button><button data-act="settings">Settings</button><button data-act="help">How to play</button><button data-act="credits">Credits</button><button data-act="full">Full screen</button></div>
+</div>
+<div class="screen veil" id="s-setup" hidden><h2>New match</h2><div class="panel">
+ <div class="row"><b>Map</b><button data-opt="map:d2020">Dust II 2020</button><button data-opt="map:dclassic">Dust II Classic</button></div>
+ <div class="row"><b>Mode</b><button data-opt="mode:defuse">Bomb defusal</button><button data-opt="mode:dm">Deathmatch</button></div>
+ <div class="row"><b>Bot skill</b><button data-opt="diff:0">Easy</button><button data-opt="diff:1">Normal</button><button data-opt="diff:2">Hard</button><button data-opt="diff:3">Expert</button></div>
+ <div class="row"><b>Team size</b><button data-opt="per:1">1v1</button><button data-opt="per:3">3v3</button><button data-opt="per:5">5v5</button><button data-opt="per:7">7v7</button></div>
+ <div class="row"><b>Rounds to win</b><button data-opt="rounds:5">5</button><button data-opt="rounds:8">8</button><button data-opt="rounds:16">16</button></div>
+ <div class="row"><b>Start money</b><button data-opt="money:800">$800</button><button data-opt="money:4200">$4,200</button><button data-opt="money:6000">$6,000</button><button data-opt="money:16000">$16,000</button></div>
+ <div class="row"><b>Deathmatch time</b><button data-opt="minutes:5">5 min</button><button data-opt="minutes:10">10 min</button></div>
+ <div class="row"><button class="on" data-act="start">Start match</button><button data-act="back">Back</button></div>
+</div></div>
+<div class="screen veil" id="s-mp" hidden><h2>Multiplayer</h2><div class="panel">
+ <div id="mpOff" class="panel"><p>Connecting to the Sandline online server. If it is waking up, wait a few seconds and reopen Multiplayer.</p></div>
+ <div id="mpOn" class="panel"><div class="row"><b>Your name</b><input type="text" id="mpName" maxlength="16" autocomplete="off"></div>
+  <div class="row"><b>New room</b><button data-act="mpcreate">Create room</button></div>
+  <div class="row"><b>Join a friend</b><input type="text" id="mpCode" maxlength="4" placeholder="CODE" autocomplete="off"><button data-act="mpjoin">Join</button></div>
+  <p class="err" id="mpErr"></p><p class="dim">PC and mobile players can join the same room.</p></div>
+ <div class="row"><button data-act="back">Back</button></div></div></div>
+<div class="screen veil" id="s-lobby" hidden><h2>Room</h2><div class="panel">
+ <div id="roomCode"></div><p>Friends join with this code, or with this link: <span id="roomLink"></span></p>
+ <div class="row"><b>Your side</b><button data-act="teamct">SAS</button><button data-act="teamt">Arctic</button></div>
+ <div class="teams"><div><b class="ct">SAS</b><ul id="l-ct"></ul></div><div><b class="t">Arctic</b><ul id="l-t"></ul></div></div>
+ <div id="hostOpts" class="panel">
+  <div class="row"><b>Map</b><button data-opt="map:d2020">Dust II 2020</button><button data-opt="map:dclassic">Dust II Classic</button></div>
+  <div class="row"><b>Mode</b><button data-opt="mode:defuse">Bomb defusal</button><button data-opt="mode:dm">Deathmatch</button></div>
+  <div class="row"><b>Team size</b><button data-opt="per:1">1v1</button><button data-opt="per:3">3v3</button><button data-opt="per:5">5v5</button><button data-opt="per:7">7v7</button></div>
+  <div class="row"><b>Bot skill</b><button data-opt="diff:0">Easy</button><button data-opt="diff:1">Normal</button><button data-opt="diff:2">Hard</button></div>
+  <p>Empty places are filled with bots.</p><div class="row"><button class="on" data-act="mpstart">Start match</button></div></div>
+ <p id="guestNote"></p><div class="row"><button data-act="mpleave">Leave room</button></div></div></div>
+<div class="screen veil" id="s-settings" hidden><h2>Settings</h2><div class="panel">
+ <div class="row"><button data-tab="video" class="on">Video</button><button data-tab="audio">Audio</button><button data-tab="controls">Controls</button><button data-tab="game">Crosshair and weapon</button></div>
+ <div class="scroll">
+ <div class="tab" id="t-video"><div class="row"><button data-q="mobile">Phone</button><button data-q="low">Low</button><button data-q="medium">Medium</button><button data-q="high">High</button><button data-q="ultra">Ultra</button></div><label>Render scale<span><input type="range" data-cfg="scale" min="0.5" max="1.5" step="0.01"><output></output></span></label><label>Field of view<span><input type="range" data-cfg="fov" min="60" max="90" step="1"><output></output></span></label><label>Brightness<span><input type="range" data-cfg="bright" min="0.7" max="1.5" step="0.05"><output></output></span></label><label>Soft shadows<span><input type="checkbox" data-cfg="shadows"></span></label><label>Ambient occlusion<span><input type="checkbox" data-cfg="ssao"></span></label><label>Volumetric fog<span><input type="checkbox" data-cfg="fog"></span></label><label>Bloom<span><input type="checkbox" data-cfg="bloom"></span></label><label>Water reflections<span><input type="checkbox" data-cfg="reflect"></span></label><label>Show frame rate<span><input type="checkbox" data-cfg="showfps"></span></label></div>
+ <div class="tab" id="t-audio" hidden><label>Master volume<span><input type="range" data-cfg="vol" min="0" max="100" step="1"><output></output></span></label><label>Effects<span><input type="range" data-cfg="sfx" min="0" max="100" step="1"><output></output></span></label><label>Wind and ambience<span><input type="range" data-cfg="amb" min="0" max="100" step="1"><output></output></span></label></div>
+ <div class="tab" id="t-controls" hidden><label>Touch look speed<span><input type="range" data-cfg="tsens" min="0.3" max="3" step="0.05"><output></output></span></label><label>Touch aim assist<span><input type="checkbox" data-cfg="assist"></span></label><label>Mouse sensitivity<span><input type="range" data-cfg="sens" min="0.2" max="5" step="0.05"><output></output></span></label><label>Invert vertical aim<span><input type="checkbox" data-cfg="invert"></span></label><div class="binds" id="binds"></div></div>
+ <div class="tab" id="t-game" hidden><label>Crosshair colour<span><input type="color" data-cfg="chColor"></span></label><label>Line length<span><input type="range" data-cfg="chSize" min="2" max="16" step="1"><output></output></span></label><label>Gap<span><input type="range" data-cfg="chGap" min="0" max="14" step="1"><output></output></span></label><label>Thickness<span><input type="range" data-cfg="chThick" min="1" max="4" step="1"><output></output></span></label><label>Centre dot<span><input type="checkbox" data-cfg="chDot"></span></label><label>Spread while moving<span><input type="checkbox" data-cfg="chDyn"></span></label><label>Weapon left / right<span><input type="range" data-cfg="vmx" min="-5" max="5" step="0.5"><output></output></span></label><label>Weapon down / up<span><input type="range" data-cfg="vmy" min="-5" max="5" step="0.5"><output></output></span></label><label>Weapon distance<span><input type="range" data-cfg="vmz" min="-5" max="5" step="0.5"><output></output></span></label></div>
+ </div><div class="row"><button data-act="sback">Done</button></div></div></div>
+<div class="screen veil" id="s-help" hidden><h2>How to play</h2><div class="panel"><dl>
+ <dt>W A S D</dt><dd>Move. Stop before you shoot: running bullets go wide.</dd><dt>Shift</dt><dd>Hold while moving forward to sprint.</dd>
+ <dt>C</dt><dd>Crouch. Press it while sprinting to slide.</dd><dt>Ctrl</dt><dd>Slow, silent walk.</dd><dt>Space</dt><dd>Jump.</dd>
+ <dt>Mouse</dt><dd>Aim, left click to fire. Right click scopes, switches burst fire on the Glock and FAMAS, or stabs with the knife.</dd>
+ <dt>1, 2, 3, 4</dt><dd>Main weapon, pistol, knife or Zeus, grenades. Q is the last weapon, the wheel cycles.</dd>
+ <dt>Grenades</dt><dd>Hold the button to pull the pin, release to throw. Left is long, right is short, both is medium.</dd>
+ <dt>R, F</dt><dd>Reload, inspect.</dd><dt>B, E, Tab</dt><dd>Buy, hold to defuse, scoreboard.</dd><dt>Esc or P</dt><dd>Pause.</dd>
+ <dt>Phone</dt><dd>Left thumb moves; push it fully forward to sprint, then tap DUCK to slide. Drag the right side to look. FIRE also steers while held. Turn the phone sideways.</dd>
+ </dl><p>Bomb defusal: Arctic carries the bomb to site A or B. Win a round by eliminating them, running out the clock, or defusing. Spray climbs first, then swings, so pull down and counter it.</p><div class="row"><button data-act="back">Back</button></div></div></div>
+<div class="screen veil" id="s-credits" hidden><h2>Credits</h2><div class="panel"><p>3D models from Sketchfab under CC BY 4.0, unless noted:</p><dl>
+ <dt>TR Arctic</dt><dd>3axap</dd><dt>De_Dust2_2020</dt><dd>Leafia dev.</dd><dt>De_Dust 2 with real light</dt><dd>Neo_minigan</dd><dt>M4A4 and AWP (CS2)</dt><dd>6lucius</dd><dt>SAS agent, arms</dt><dd>Supplied archives, no author listed</dd></dl>
+ <p>Other weapons, knives and grenades are modelled in code for this game.</p><p>The maps, weapons and agents are based on Valve's Counter-Strike content. This is a private fan prototype, not affiliated with Valve.</p><p>A HyperIndie build.</p><div class="row"><button data-act="back">Back</button></div></div></div>
+<div class="screen center" id="s-pause" hidden><h2>Paused</h2><div class="nav" id="pauseNav"><button data-act="resume">Resume</button><button data-act="settings">Settings</button><button data-act="restart">Restart match</button><button data-act="full">Full screen</button><button data-act="quit">Main menu</button></div></div>
+<div class="screen center" id="s-score" hidden style="pointer-events:none;background:none"><div id="board"></div></div>
+<div class="screen center" id="s-buy" hidden><h2>Buy</h2><p id="buyMoney"></p><div id="buyCats"></div><div id="buyList"></div><p id="buyHint"></p><button data-act="buyclose">Close (B)</button></div>
+<div class="screen center" id="s-end" hidden><h1 id="endTitle"></h1><h2 id="endScore"></h2><div class="stats" id="endStats"></div><div class="row"><button class="on" data-act="again">Play again</button><button data-act="quit">Main menu</button></div></div>
+<div class="screen" id="s-game" hidden style="pointer-events:none"></div>
+<div id="touch" hidden><div id="stick" hidden><i></i></div>
+ <button data-t="fire">FIRE</button><button data-t="jump">JUMP</button><button data-t="crouch">DUCK</button><button data-t="reload">RELOAD</button><button data-t="zoom">ZOOM</button><button data-t="gun">GUN</button><button data-t="nade">NADE</button><button data-t="use" hidden>USE</button>
+ <button data-t="pause">MENU</button><button data-t="score">SCORE</button><button data-t="buy">BUY</button></div>
+<div id="rotate"><h2>Turn your phone sideways</h2></div>
+<div id="toast" hidden></div>
+<script src="m.js"></script><script src="r.js"></script><script src="models.js"></script><script src="w.js"></script><script src="arsenal.js"></script><script src="ch.js"></script><script src="death.js"></script><script src="a.js"></script><script src="g.js"></script><script src="net.js"></script><script src="touch.js"></script><script src="app.js"></script>
+
+</body></html>
